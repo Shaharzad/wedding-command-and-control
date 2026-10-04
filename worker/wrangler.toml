@@ -16,9 +16,12 @@ main = "keepalive.js"
 compatibility_date = "2026-09-11"
 
 [triggers]
-# Monday and Thursday, 06:00 UTC. Twice a week rather than once, so a single
-# missed run cannot let the seven-day clock run out.
-crons = ["0 6 * * 1", "0 6 * * 4"]
+# Every four hours. Not a stylistic choice: Supabase does not pause on "no
+# requests in seven days", it pauses on too little database activity measured
+# across the week, and its own guidance is "a few user requests to the database
+# each day". Twice a week left five empty days out of seven and the project was
+# paused with this Worker running perfectly.
+crons = ["0 */4 * * *"]
 
 [vars]
 SUPABASE_URL = "https://sesyfufypdnlvdrpmwyi.supabase.co"

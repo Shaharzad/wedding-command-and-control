@@ -189,13 +189,19 @@ sidebar behind it.
 
 ## 6. Stop the database going to sleep
 
-**This is the step people skip and regret.** A free Supabase project **pauses
-after seven days with no API requests**, and only the dashboard can wake it. Go
-quiet over Eid, come back, and the app will not load for anybody.
+**This is the step people skip and regret.** A free Supabase project is paused
+when it sees too little database activity, and only the dashboard can wake it.
+Go quiet for a fortnight, come back, and the app will not load for anybody.
 
-`worker/` is a scheduled Cloudflare Worker that pings the project on Mondays and
-Thursdays — twice a week, so one failed run cannot let the seven-day clock run
-out.
+Read the rule carefully, because it is easy to get wrong: Supabase does **not**
+pause on "no requests for seven days". It pauses on **too little activity across
+the week**, and its guidance is *a few requests to the database each day*. A
+weekly ping is not enough — it leaves six empty days out of seven and the project
+is paused anyway.
+
+`worker/` is a scheduled Cloudflare Worker that queries the project **every four
+hours**, about a dozen requests a day. That is far below any limit that matters
+and comfortably above the threshold.
 
 Put the same two values from step 4 into `SUPABASE_URL` and `SUPABASE_ANON_KEY`
 in [worker/wrangler.toml](worker/wrangler.toml), then:
@@ -213,14 +219,17 @@ git add worker/wrangler.toml && git commit -m "Keep-alive worker" && git push
 > Check the name in its output: you want `wedding-keepalive`.
 
 Wrangler prints the worker's URL when it finishes. **Open it.** It runs the same
-ping on the spot and reports the result, so you find out now rather than on a
-Thursday in December:
+check on the spot and reports the result, so you find out now rather than in six
+weeks:
 
 ```json
-{ "ok": true, "status": 200, "at": "2026-09-11T18:43:00.000Z" }
+{ "ok": true, "status": 200, "checked": [ ... ], "at": "..." }
 ```
 
-`"ok": false` means the URL or key is wrong. Fix `wrangler.toml`, deploy again.
+`"ok": false` means one of three things: the URL or key is wrong, the project is
+already paused, or it has been deleted. A `530` in `checked` means the hostname
+no longer resolves — which is what both a paused and a deleted project look like
+from outside, so check the dashboard to tell them apart.
 
 <details>
 <summary>Without Wrangler</summary>
@@ -332,10 +341,14 @@ anything, and refuses one that is not a planner backup.
 | Monthly active users | 50,000 | Five |
 | Realtime connections | 200 at once | One per open tab |
 | **Backups** | **None** | — |
-| Pause | After 7 days idle | Step 6 |
+| Pause | Too little activity over a week | Step 6 |
 
 You will not come near any limit except the pause and the backups — step 6, and
 the section above.
+
+Supabase emails the project owner twice about pausing: a warning about a week
+beforehand, and a confirmation once it has happened. **Do not ignore the first
+one.** Opening the dashboard, or any real use of the app, resets the clock.
 
 ## When something is wrong
 

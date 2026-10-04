@@ -68,7 +68,9 @@ everything on screen keeps working as a read-only copy until it comes back.
 ## Backing up
 
 **Read this bit.** The free hosting tier has **no backups**. If the project is
-deleted or a mistake wipes a table, nobody can restore it for you.
+deleted or a mistake wipes a table, nobody can restore it for you. A free project
+is also paused when it goes quiet — `worker/` exists to prevent that, and
+[DEPLOY.md](DEPLOY.md) explains what actually counts as activity.
 
 **Backup:** Settings → *Export a backup*. That downloads one `.json` file holding
 every task, guest, expense, event and daily snapshot. Keep it somewhere safe —
